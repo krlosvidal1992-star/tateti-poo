@@ -37,17 +37,17 @@ class Juego:# la lógica del juego
 
     def jugar(self):
         print("--- SIMULACIÓN  ACTIVA ---")
-        while self.tablero.obtener_celdas_libres():
+        while self.tablero.obtener_celdas_libres():# mientras haya celdas libres, el juego continúa
             self.tablero.mostrar()
             actual = self.jugadores[self.turno % 2]
             mov = actual.elegir_movimiento(self.tablero) 
             self.tablero.marcar(mov, actual.simbolo)
 
-            if self.tablero.verificar_ganador(actual.simbolo):
-                self.tablero.mostrar()
+            if self.tablero.verificar_ganador(actual.simbolo):# verificamos si el jugador actual ha ganado después de su movimiento
+                self.tablero.mostrar()#mostrar jugada ganadora
                 print(f"🏆 ¡{actual.nombre} ha ganado!")
                 return
             self.turno += 1
-        self.tablero.mostrar()
+        self.tablero.mostrar() # mostrar el tablero final en caso de empate
         print("🤝 Empate. La colonia resiste.")
         
