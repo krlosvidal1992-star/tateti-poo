@@ -1,135 +1,53 @@
-# ============================================================
-#  motor.py
-#  Contiene la clase Game — el motor del juego.
-#  Su única responsabilidad es coordinar:
-#    - A quién le toca jugar
-#    - Cuándo termina la partida
-#    - Si se quiere jugar de nuevo
-#
-#  NO imprime el tablero directamente — eso lo hace consola.py
-#  NO tiene lógica de jugadores — eso lo hace dominio.py
-# ============================================================
-
-from dominio  import Tablero, JugadorHumano, JugadorBot, JugadorStrategico
-from consola  import Consola
-
-
-# ============================================================
-#  CLASE: Game
-#  Es el motor central. Crea los jugadores, crea el tablero,
-#  y controla el loop turno a turno hasta que alguien gane
-#  o haya empate.
-# ============================================================
-
-class Game:
-
+class Tablero:
     def __init__(self):
-        # El tablero se crea vacío al inicio
-        self._tablero = Tablero()
+        # ENCAPSULAMIENTO: Atributo privado
+        self.__cuadricula = [" " for _ in range(9)]
 
-        # Los jugadores se asignan después, cuando el usuario elige el modo
-        self._jugador_1 = None
-        self._jugador_2 = None
+    def obtener_celdas_libres(self):
+        return [i for i, val in enumerate(self.__cuadricula) if val == " "]
 
-        # Guardamos quién es el jugador del turno actual
-        self._jugador_actual = None
+    def marcar(self, pos, sim):
+        self.__cuadricula[pos] = sim
 
-    # ---------------------------------------------------------
-    #  Método público: punto de entrada del juego.
-    #  Se llama desde main.py — nada más.
-    # ---------------------------------------------------------
-    def iniciar(self):
-        Consola.mostrar_bienvenida()
+    def desmarcar(self, pos):
+        self.__cuadricula[pos] = " "
 
-        # El juego puede repetirse si el usuario quiere jugar de nuevo
-        seguir_jugando = True
+    def mostrar(self):
+        c = self.__cuadricula
+        print(f"\n {c[0]} | {c[1]} | {c[2]} \n-----------")
+        print(f" {c[3]} | {c[4]} | {c[5]} \n-----------")
+        print(f" {c[6]} | {c[7]} | {c[8]} \n")
 
-        while seguir_jugando:
+    def verificar_ganador(self, s):
+        combos = [(0,1,2),(3,4,5),(6,7,8),(0,3,6),(1,4,7),(2,5,8),(0,4,8),(2,4,6)]
+        for a, b, c in combos:
+            # 2. Verificamos si las tres posiciones tienen el mismo símbolo 's'
+            if self.__cuadricula[a] == s and self.__cuadricula[b] == s and self.__cuadricula[c] == s:
+                # 3. Si encontramos una coincidencia, devolvemos True inmediatamente
+                return True
+        
+        # 4. Si después de revisar todos los combos ninguno coincidió, devolvemos False
+        return False
 
-            # Configuramos los jugadores según el modo elegido
-            self._configurar_jugadores()
+class Juego:# la lógica del juego 
+    def __init__(self, j1, j2):
+        self.tablero = Tablero()
+        self.jugadores = [j1, j2]
+        self.turno = 0
 
-            # Reseteamos el tablero por si es una partida nueva
-            self._tablero.resetear()
+    def jugar(self):
+        print("--- SIMULACIÓN  ACTIVA ---")
+        while self.tablero.obtener_celdas_libres():
+            self.tablero.mostrar()
+            actual = self.jugadores[self.turno % 2]
+            mov = actual.elegir_movimiento(self.tablero) 
+            self.tablero.marcar(mov, actual.simbolo)
 
-            # El jugador 1 siempre empieza primero
-            self._jugador_actual = self._jugador_1
-
-            # Corremos el loop principal de la partida
-            self._game_loop()
-
-            # Al terminar la partida preguntamos si quieren jugar de nuevo
-            seguir_jugando = Consola.preguntar_revancha()
-
-        Consola.mostrar_despedida()
-
-    # ---------------------------------------------------------
-    #  Configura los dos jugadores según el modo de juego
-    #  elegido por el usuario (humano vs humano, vs bot, etc.)
-    # ---------------------------------------------------------
-    def _configurar_jugadores(self):
-        modo = Consola.elegir_modo()
-
-        if modo == "1":
-            # Humano vs Humano
-            nombre_1 = Consola.pedir_nombre("Jugador 1")
-            nombre_2 = Consola.pedir_nombre("Jugador 2")
-
-            self._jugador_1 = JugadorHumano(nombre_1, "X")
-            self._jugador_2 = JugadorHumano(nombre_2, "O")
-
-        elif modo == "2":
-            # Humano vs Bot (aleatorio)
-            nombre_1 = Consola.pedir_nombre("Jugador")
-
-            self._jugador_1 = JugadorHumano(nombre_1, "X")
-            self._jugador_2 = JugadorBot("Bot Aleatorio", "O")
-
-        elif modo == "3":
-            # Humano vs Bot Estratégico
-            nombre_1 = Consola.pedir_nombre("Jugador")
-
-            self._jugador_1 = JugadorHumano(nombre_1, "X")
-            self._jugador_2 = JugadorStrategico("Bot Estratégico", "O", "X")
-
-    # ---------------------------------------------------------
-    #  El loop principal de una partida.
-    #  Repite turno a turno hasta que alguien gane o haya empate.
-    # ---------------------------------------------------------
-    def _game_loop(self):
-
-        partida_terminada = False
-
-        while not partida_terminada:
-
-            # Mostramos el tablero al comienzo de cada turno
-            self._tablero.mostrar()
-
-            # El jugador actual hace su jugada
-            # No importa si es humano, bot o estratégico — el método es el mismo
-            self._jugador_actual.hacer_jugada(self._tablero)
-
-            # Verificamos si la jugada que acaba de hacer ganó la partida
-            if self._tablero.hay_ganador():
-                self._tablero.mostrar()
-                Consola.mostrar_ganador(self._jugador_actual.get_nombre())
-                partida_terminada = True
-
-            # Verificamos si el tablero quedó lleno sin ganador
-            elif self._tablero.hay_empate():
-                self._tablero.mostrar()
-                Consola.mostrar_empate()
-                partida_terminada = True
-
-            # Si la partida sigue, cambiamos el turno al otro jugador
-            else:
-                self._cambiar_turno()
-
-    # ---------------------------------------------------------
-    #  Alterna el turno entre jugador 1 y jugador 2.
-    # ---------------------------------------------------------
-    def _cambiar_turno(self):
-        if self._jugador_actual == self._jugador_1:
-            self._jugador_actual = self._jugador_2
-        else:
-            self._jugador_actual = self._jugador_1
+            if self.tablero.verificar_ganador(actual.simbolo):
+                self.tablero.mostrar()
+                print(f"🏆 ¡{actual.nombre} ha ganado!")
+                return
+            self.turno += 1
+        self.tablero.mostrar()
+        print("🤝 Empate. La colonia resiste.")
+        
